@@ -75,6 +75,7 @@ final class ArtisanCommandsTest extends TestCase
             $this->assertFileExists("{$tmpDir}/typescript/demo.ts");
             $this->assertFileExists("{$tmpDir}/javascript/demo.js");
             $this->assertFileExists("{$tmpDir}/javascript/demo.d.ts");
+            $this->assertFileExists("{$tmpDir}/vue/demo.vue.ts");
         } finally {
             $this->deleteDir($tmpDir);
         }

@@ -24,6 +24,7 @@ final class IdlParserAndCompilerTest extends TestCase
         $this->assertArrayHasKey('inertia', $out);
         $this->assertArrayHasKey('typescript', $out);
         $this->assertArrayHasKey('javascript', $out);
+        $this->assertArrayHasKey('vue', $out);
 
         // PHP outputs
         $this->assertArrayHasKey('Demo/GreeterInterface.php', $out['php']);
@@ -65,6 +66,11 @@ final class IdlParserAndCompilerTest extends TestCase
         $this->assertStringContainsString('export class GreeterStub', $out['javascript']['demo.js']);
         $this->assertStringContainsString('export class GreeterSkeleton', $out['javascript']['demo.js']);
         $this->assertStringContainsString('export declare class GreeterStub', $out['javascript']['demo.d.ts']);
+
+        // Vue 3 Composition API outputs
+        $this->assertArrayHasKey('demo.vue.ts', $out['vue']);
+        $this->assertStringContainsString('export function useGreeter', $out['vue']['demo.vue.ts']);
+        $this->assertStringContainsString("from '@nevessoftware/ns-orb-vue'", $out['vue']['demo.vue.ts']);
     }
 
     public function test_generated_php_files_are_syntactically_valid(): void

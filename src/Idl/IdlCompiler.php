@@ -13,6 +13,7 @@ use NevesSoftware\Orb\Idl\Generators\JavaScriptGenerator;
 use NevesSoftware\Orb\Idl\Generators\PhpLaravelGenerator;
 use NevesSoftware\Orb\Idl\Generators\RustLaravelGenerator;
 use NevesSoftware\Orb\Idl\Generators\TypeScriptGenerator;
+use NevesSoftware\Orb\Idl\Generators\VueGenerator;
 
 final class IdlCompiler
 {
@@ -28,6 +29,7 @@ final class IdlCompiler
         $this->registerGenerator(new InertiaTypeScriptGenerator());
         $this->registerGenerator(new TypeScriptGenerator());
         $this->registerGenerator(new JavaScriptGenerator());
+        $this->registerGenerator(new VueGenerator());
     }
 
     public function registerGenerator(GeneratorInterface $generator): void

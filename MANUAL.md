@@ -9,6 +9,7 @@
 | **Go** | `github.com/nevessoftware/ns-orb-go` ([ports/go](ports/go/go.mod)) | `go.laravel.com` (`net/http` + Gorilla WebSocket) |
 | **Dart** | `ns_orb_dart` ([ports/dart](ports/dart/pubspec.yaml)) | `daravel` + `daravel_reverb` (`dart:io` WebSocket) |
 | **TypeScript / JavaScript** | `@nevessoftware/ns-orb-js` ([ports/js](ports/js/package.json)) | Node.js 22+, Browser, Bun, Deno (zero-build ESM + `.d.ts`) |
+| **Vue.js 3** | `@nevessoftware/ns-orb-vue` ([ports/vue](ports/vue/package.json)) | Standalone Vue 3 Plugin & Composables (`vue ^3.4`) |
 | **Inertia.js** | `@nevessoftware/ns-orb-inertia` ([ports/inertia](ports/inertia/package.json)) | Vue 3, React, Svelte, TypeScript |
 
 ---
@@ -131,6 +132,7 @@ php artisan orb:idl compile idl/billing.idl --lang=dart --out=generated
 php artisan orb:idl compile idl/billing.idl --lang=inertia --out=generated
 php artisan orb:idl compile idl/billing.idl --lang=ts --out=generated
 php artisan orb:idl compile idl/billing.idl --lang=js --out=generated
+php artisan orb:idl compile idl/billing.idl --lang=vue --out=generated
 ```
 
 ---
@@ -839,7 +841,60 @@ async function greet() {
 
 ---
 
-## 9. Cross-Language Interoperability Playbook
+## 9. Standalone Vue.js 3 Port (`@nevessoftware/ns-orb-vue`)
+
+Package location: [ports/vue](ports/vue/package.json).
+
+### 9.1 Plugin Setup (`main.ts`)
+
+```ts
+import { createApp } from 'vue';
+import { createOrbPlugin } from '@nevessoftware/ns-orb-vue';
+import App from './App.vue';
+
+const app = createApp(App);
+app.use(createOrbPlugin({
+  orbId: 'vue-spa',
+  reverb: {
+    scheme: 'http',
+    host: '127.0.0.1',
+    port: 8080,
+    appKey: 'ns-orb-key',
+  },
+}));
+app.mount('#app');
+```
+
+### 9.2 Generating Vue Composables from IDL
+
+```bash
+php artisan orb:idl compile idl/billing.idl --lang=vue --out=src/orb
+```
+
+Generates `billing.vue.ts` exporting `usePaymentGateway(reference, options)` with reactive `proxy`, `loading`, `calling`, `resolveError`, `callError`, and typed operation methods.
+
+### 9.3 Using Composables (`useOrb`, `useOrbProxy`, `useOrbEvent`, `useOrbServant`)
+
+```vue
+<script setup lang="ts">
+import { useOrb, useOrbProxy, useOrbEvent, useOrbServant } from '@nevessoftware/ns-orb-vue';
+import { usePaymentGateway } from './orb/vue/billing.vue';
+
+const { connected, error } = useOrb();
+const { proxy: echo } = useOrbProxy('prod/Echo', { fromNaming: true });
+const { lastEvent, events } = useOrbEvent('orders.*');
+const { charge, calling } = usePaymentGateway('prod/billing/PaymentGateway', { fromNaming: true });
+
+// Expose a Vue component service onto the ORB POA:
+useOrbServant('VueDashboard', 'IDL:Demo/Dashboard:1.0', {
+  ping: (v: string) => `vue-pong:${v}`,
+});
+</script>
+```
+
+---
+
+## 10. Cross-Language Interoperability Playbook
 
 Because every port shares the exact same `NS-GIOP/1.0` envelope, `NSIOR:` / `corbaloc:reverb://` addressing, `CosNaming` contract, and `orb.event.*` topic format over **Laravel Reverb**:
 
@@ -851,7 +906,7 @@ Because every port shares the exact same `NS-GIOP/1.0` envelope, `NSIOR:` / `cor
 
 ---
 
-## 10. Artisan Command Reference
+## 11. Artisan Command Reference
 
 | Command | Description | Key Options / Arguments |
 | --- | --- | --- |
@@ -859,6 +914,6 @@ Because every port shares the exact same `NS-GIOP/1.0` envelope, `NSIOR:` / `cor
 | `php artisan orb:server` | Start ORB daemon & activate POA servants | `--orb-id=`, `--host=`, `--port=`, `--with-naming`, `--register-naming`, `--once` |
 | `php artisan orb:naming-server` | Start or manage CosNaming Name Server | `--bind=*`, `--unbind=`, `--resolve=`, `--list`, `--once` |
 | `php artisan orb:inter-orb` | Run Inter-ORB bridge & peer management | `action` (`bridge`, `ping`, `sync-naming`, `corbaloc`, `peers`), `--peer=`, `--object=`, `--once` |
-| `php artisan orb:idl` | IDL scaffold, validator, inspector, compiler | `action` (`compile`, `validate`, `make`, `inspect`), `--lang=all|php|rust|go|dart|inertia|ts|js`, `--out=`, `--namespace=`, `--go-package=` |
+| `php artisan orb:idl` | IDL scaffold, validator, inspector, compiler | `action` (`compile`, `validate`, `make`, `inspect`), `--lang=all|php|rust|go|dart|inertia|ts|js|vue`, `--out=`, `--namespace=`, `--go-package=` |
 | `php artisan orb:events` | Pub/sub EventChannel CLI & server | `action` (`listen`, `publish`, `server`, `topics`), `topic`, `--payload=`, `--once` |
 | `php artisan orb:status` | Display current ORB, Reverb, Naming & Peer status | — |

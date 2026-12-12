@@ -17,6 +17,7 @@ Features included:
   - **Go** (`go.laravel.com` / `ports/go`)
   - **Dart** (`daravel` + `daravel_reverb` / `ports/dart`)
   - **Inertia.js** (Vue / React / Svelte / TypeScript / `ports/inertia`)
+  - **Vue.js 3** (Standalone SPA Plugin & Composables / `ports/vue`)
   - **TypeScript & JavaScript** (Browser, Node.js, Bun, Deno / `ports/js`)
 
 ---
@@ -71,6 +72,7 @@ Inside `ports/`, each official/community Laravel port has its own standalone pac
 - **Go (`go.laravel.com`)**: [`ports/go/`](ports/go/README.md) (`github.com/nevessoftware/ns-orb-go`)
 - **Dart (`daravel` / `daravel_reverb`)**: [`ports/dart/`](ports/dart/README.md) (`ns_orb_dart`)
 - **Inertia.js (`@nevessoftware/ns-orb-inertia`)**: [`ports/inertia/`](ports/inertia/README.md) (Vue, React, Svelte, TypeScript)
+- **Vue.js 3 (`@nevessoftware/ns-orb-vue`)**: [`ports/vue/`](ports/vue/README.md) (`createOrbPlugin`, `useOrb`, `useOrbProxy`, `useOrbEvent`, `useOrbServant`)
 - **TypeScript & JavaScript (`@nevessoftware/ns-orb-js`)**: [`ports/js/`](ports/js/README.md) (Browser, Node.js, Bun, Deno stubs + skeletons + Proxy objects)
 
 ---

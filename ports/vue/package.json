@@ -1,0 +1,46 @@
+{
+  "name": "@nevessoftware/ns-orb-vue",
+  "version": "1.0.0",
+  "description": "Vue 3 plugin and composables (useOrb, useOrbProxy, useOrbEvent, useOrbServant) for the ns-orb CORBA-inspired ORB over Laravel Reverb WebSockets.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pneves001/ns-orb.git",
+    "directory": "ports/vue"
+  },
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "default": "./src/index.mjs"
+    },
+    "./bindings": {
+      "types": "./src/bindings.d.ts",
+      "import": "./src/bindings.mjs",
+      "default": "./src/bindings.mjs"
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/vue_orb.test.mjs"
+  },
+  "keywords": [
+    "vue",
+    "vuejs",
+    "vue3",
+    "laravel",
+    "reverb",
+    "corba",
+    "orb",
+    "websockets",
+    "giop"
+  ],
+  "dependencies": {
+    "@nevessoftware/ns-orb-js": "^1.0.0"
+  },
+  "peerDependencies": {
+    "vue": "^3.4.0"
+  }
+}

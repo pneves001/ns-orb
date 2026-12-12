@@ -13,7 +13,7 @@ final class OrbIdlCommand extends Command
     protected $signature = 'orb:idl
         {action=compile : Action: compile, validate, make, inspect}
         {target? : Path to the .idl file (or IDL name when action=make)}
-        {--lang=all : Target language(s): all, php, rust, go, dart, inertia, typescript (ts), javascript (js)}
+        {--lang=all : Target language(s): all, php, rust, go, dart, inertia, typescript (ts), javascript (js), vue}
         {--out= : Override output base directory}
         {--namespace= : Override PHP namespace}
         {--go-package= : Override Go package name}';
@@ -55,6 +55,7 @@ final class OrbIdlCommand extends Command
             'inertia' => $overrideOut ? rtrim((string) $overrideOut, '/') . '/inertia' : ($configuredOut['inertia'] ?? resource_path('js/orb-generated')),
             'typescript' => $overrideOut ? rtrim((string) $overrideOut, '/') . '/typescript' : ($configuredOut['typescript'] ?? base_path('orb-generated/ts')),
             'javascript' => $overrideOut ? rtrim((string) $overrideOut, '/') . '/javascript' : ($configuredOut['javascript'] ?? base_path('orb-generated/js')),
+            'vue' => $overrideOut ? rtrim((string) $overrideOut, '/') . '/vue' : ($configuredOut['vue'] ?? resource_path('js/orb-vue')),
         ];
 
         $written = $compiler->compileToDisk($idlPath, $lang, $outputDirs, [

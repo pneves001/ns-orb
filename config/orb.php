@@ -120,6 +120,7 @@ return [
             'inertia' => resource_path('js/orb-generated'),
             'typescript' => base_path('orb-generated/ts'),
             'javascript' => base_path('orb-generated/js'),
+            'vue' => resource_path('js/orb-vue'),
         ],
         'php_namespace' => 'App\\Orb\\Generated',
         'go_package' => 'orbgen',
