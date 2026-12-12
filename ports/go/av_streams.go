@@ -150,7 +150,11 @@ func (s *StreamEndPoint) ingestFrame(frame MediaFrame) {
 	if s.State == "PAUSED" || s.State == "DESTROYED" {
 		return
 	}
-	s.buffers[frame.FlowName] = append(s.buffers[frame.FlowName], frame)
+	list := append(s.buffers[frame.FlowName], frame)
+	if len(list) > 250 {
+		list = list[len(list)-250:]
+	}
+	s.buffers[frame.FlowName] = list
 }
 
 func (s *StreamEndPoint) Dispatch(_ context.Context, op string, args []any) (any, error) {

@@ -185,10 +185,18 @@ final class ReverbTransport implements TransportInterface
         $req = $this->codec->buildHttpTriggerRequest($this->scheme, $this->host, $this->port, $channel, $message);
 
         try {
-            $this->http->request('POST', $req['url'], [
+            $response = $this->http->request('POST', $req['url'], [
                 'headers' => ['Content-Type' => 'application/json'],
                 'body' => $req['body'],
             ]);
+            if ($response->getStatusCode() >= 400) {
+                throw new SystemException(
+                    SystemException::COMM_FAILURE,
+                    "Reverb HTTP trigger returned status {$response->getStatusCode()} on [{$channel}]."
+                );
+            }
+        } catch (SystemException $e) {
+            throw $e;
         } catch (Throwable $e) {
             throw new SystemException(
                 SystemException::COMM_FAILURE,

@@ -309,13 +309,20 @@ impl OrbTransport for ReverbTransport {
         let sig = self.sign_hmac(&format!("POST\n{path}\n{query}"));
         let url = format!("{}://{}:{}{path}?{query}&auth_signature={sig}", self.scheme, self.host, self.port);
 
-        self.http
+        let resp = self
+            .http
             .post(url)
             .header("Content-Type", "application/json")
             .body(body)
             .send()
             .await
             .map_err(|e| OrbError::system(OrbError::COMM_FAILURE, e.to_string()))?;
+        if !resp.status().is_success() {
+            return Err(OrbError::system(
+                OrbError::COMM_FAILURE,
+                format!("Reverb HTTP trigger failed with status {}", resp.status()),
+            ));
+        }
         Ok(())
     }
 

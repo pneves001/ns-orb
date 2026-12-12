@@ -68,19 +68,31 @@ final class InMemoryOrbTransport implements OrbTransport {
     Duration timeout = const Duration(seconds: 10),
   }) async {
     final completer = Completer<GiopMessage>();
-    await subscribe(replyChannel, (msg) {
-      if (msg.requestId == request.requestId && !completer.isCompleted) {
+    final bus = _buses.putIfAbsent(busName, () => {});
+    final list = bus.putIfAbsent(replyChannel, () => []);
+    late final GiopHandler collector;
+    collector = (msg) {
+      if ((msg.type == GiopMessageType.reply ||
+              msg.type == GiopMessageType.locateReply) &&
+          msg.requestId == request.requestId &&
+          !completer.isCompleted) {
+        list.remove(collector);
         completer.complete(msg);
       }
-    });
-    await publish(targetChannel, request);
-    return completer.future.timeout(
-      timeout,
-      onTimeout: () => throw OrbSystemException(
-        OrbSystemException.timeout,
-        'GIOP request [${request.requestId}] timed out.',
-      ),
-    );
+    };
+    list.add(collector);
+    try {
+      await publish(targetChannel, request);
+      return await completer.future.timeout(
+        timeout,
+        onTimeout: () => throw OrbSystemException(
+          OrbSystemException.timeout,
+          'GIOP request [${request.requestId}] timed out.',
+        ),
+      );
+    } finally {
+      list.remove(collector);
+    }
   }
 }
 
@@ -234,6 +246,12 @@ final class ReverbWebSocketTransport implements OrbTransport {
     req.write(body);
     final resp = await req.close();
     await resp.drain<void>();
+    if (resp.statusCode >= 400) {
+      throw OrbSystemException(
+        OrbSystemException.commFailure,
+        'Reverb HTTP trigger returned status ${resp.statusCode} on [$channel].',
+      );
+    }
   }
 
   @override

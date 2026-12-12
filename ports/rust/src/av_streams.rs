@@ -197,7 +197,12 @@ impl Servant for StreamEndPoint {
                                         tokio::spawn(async move {
                                             if let Some(val) = msg.payload.get("arguments").and_then(Value::as_array).and_then(|a| a.first()) {
                                                 if let Ok(frame) = serde_json::from_value::<MediaFrame>(val.clone()) {
-                                                    bufs.write().await.entry(frame.flow_name.clone()).or_default().push_back(frame);
+                                                    let mut guard = bufs.write().await;
+                                                    let q = guard.entry(frame.flow_name.clone()).or_default();
+                                                    q.push_back(frame);
+                                                    if q.len() > 250 {
+                                                        q.pop_front();
+                                                    }
                                                 }
                                             }
                                         });

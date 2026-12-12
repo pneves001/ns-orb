@@ -282,7 +282,9 @@ final class StreamEndPoint implements Servant {
 
   void ingestFrame(MediaFrame frame) {
     if (_state == StreamState.paused || _state == StreamState.destroyed) return;
-    _buffers.putIfAbsent(frame.flowName, () => []).add(frame);
+    final list = _buffers.putIfAbsent(frame.flowName, () => []);
+    list.add(frame);
+    if (list.length > 250) list.removeAt(0);
     for (final l in _listeners) {
       l(frame);
     }

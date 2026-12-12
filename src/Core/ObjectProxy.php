@@ -47,7 +47,7 @@ final class ObjectProxy
                 : $this->orb->nodeChannelFor($this->ior->orbId);
             $replyChannel = $this->orb->replyChannel();
 
-            $message = GiopMessage::request(
+            $message = $this->orb->security()->signMessage(GiopMessage::request(
                 requestId: $requestId,
                 sourceOrbId: $this->orb->orbId(),
                 replyChannel: $replyChannel,
@@ -56,7 +56,7 @@ final class ObjectProxy
                 arguments: $arguments,
                 oneway: $oneway,
                 serviceContexts: $serviceContexts,
-            );
+            ));
 
             if ($oneway) {
                 $this->orb->transportForIor($this->ior)->publish($targetChannel, $message);

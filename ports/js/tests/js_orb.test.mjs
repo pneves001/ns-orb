@@ -148,3 +148,15 @@ test('JavaScript AVStreams MMDevice + StreamCtrl + MediaFrame streaming', async 
   assert.equal(frames.length, 1);
   assert.equal(frames[0].codec, 'opus');
 });
+
+test('JS defineServant blocks prototype/constructor calls and allowlists operations', async () => {
+  const servant = defineServant('IDL:Demo/Test:1.0', {
+    safeMethod: () => 'ok',
+    hiddenMethod: () => 'secret',
+  }, ['safeMethod']);
+
+  assert.equal(await servant.dispatch('safeMethod'), 'ok');
+  await assert.rejects(() => servant.dispatch('constructor'));
+  await assert.rejects(() => servant.dispatch('toString'));
+  await assert.rejects(() => servant.dispatch('hiddenMethod'));
+});

@@ -118,6 +118,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Security & Zero-Trust Policy
+    |--------------------------------------------------------------------------
+    */
+    'security' => [
+        'require_tls' => (bool) env('ORB_REQUIRE_TLS', false),
+        'allow_arbitrary_ior_hosts' => (bool) env('ORB_ALLOW_ARBITRARY_IOR_HOSTS', false),
+        'allowed_hosts' => array_filter(explode(',', (string) env('ORB_ALLOWED_HOSTS', ''))),
+        'require_hmac_auth' => (bool) env('ORB_REQUIRE_HMAC_AUTH', false),
+        'hmac_secret' => env('ORB_HMAC_SECRET', env('ORB_REVERB_APP_SECRET', env('REVERB_APP_SECRET', ''))),
+        'replay_window_seconds' => (int) env('ORB_REPLAY_WINDOW_SECONDS', 300),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | IDL Compiler Defaults
     |--------------------------------------------------------------------------
     */

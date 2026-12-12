@@ -62,19 +62,42 @@ export class InMemoryTransport implements OrbTransport {
     req: GiopMessage,
     timeoutMs = 10000,
   ): Promise<GiopMessage> {
+    let bus = InMemoryTransport.buses.get(this.busName);
+    if (!bus) {
+      bus = new Map();
+      InMemoryTransport.buses.set(this.busName, bus);
+    }
+    const list = bus.get(replyChannel) ?? [];
+    let collector: GiopHandler;
+
     return new Promise<GiopMessage>(async (resolve, reject) => {
+      const cleanup = () => {
+        const idx = list.indexOf(collector);
+        if (idx >= 0) list.splice(idx, 1);
+      };
+
       const timer = setTimeout(() => {
+        cleanup();
         reject(new OrbSystemException('IDL:omg.org/CORBA/TIMEOUT:1.0', `GIOP request [${req.request_id}] timed out`));
       }, timeoutMs);
 
-      await this.subscribe(replyChannel, (msg) => {
-        if (msg.request_id === req.request_id) {
+      collector = (msg) => {
+        if ((msg.type === 'Reply' || msg.type === 'LocateReply') && msg.request_id === req.request_id) {
           clearTimeout(timer);
+          cleanup();
           resolve(msg);
         }
-      });
+      };
+      list.push(collector);
+      bus!.set(replyChannel, list);
 
-      await this.publish(targetChannel, req);
+      try {
+        await this.publish(targetChannel, req);
+      } catch (err) {
+        clearTimeout(timer);
+        cleanup();
+        reject(err);
+      }
     });
   }
 }
@@ -140,7 +163,12 @@ export class ReverbWebSocketTransport implements OrbTransport {
       });
 
       socket.addEventListener('message', async (ev: MessageEvent) => {
-        const frame = JSON.parse(String(ev.data)) as { event?: string; channel?: string; data?: unknown };
+        let frame: { event?: string; channel?: string; data?: unknown };
+        try {
+          frame = JSON.parse(String(ev.data)) as { event?: string; channel?: string; data?: unknown };
+        } catch {
+          return;
+        }
         const event = frame.event ?? '';
         let data = frame.data;
         if (typeof data === 'string' && data.length > 0) {

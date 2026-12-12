@@ -1,17 +1,45 @@
 import { GiopMessage, Ior, OrbSystemException } from './wire.mjs';
 
+const FORBIDDEN_JS_OPS = new Set([
+  'constructor',
+  '__proto__',
+  'prototype',
+  'toString',
+  'valueOf',
+  'toLocaleString',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+]);
+
 /**
  * Wrap any plain JS/TS object or class instance as a CORBA-like Servant.
  */
-export function defineServant(interfaceId, target) {
+export function defineServant(interfaceId, target, allowedOperations = null) {
   return {
     interfaceId,
     async dispatch(operation, args = [], context = {}) {
-      if (target && typeof target.dispatch === 'function') {
+      if (
+        typeof operation !== 'string' ||
+        operation.startsWith('_') ||
+        FORBIDDEN_JS_OPS.has(operation) ||
+        (Array.isArray(allowedOperations) && !allowedOperations.includes(operation))
+      ) {
+        throw new OrbSystemException(
+          'IDL:omg.org/CORBA/BAD_OPERATION:1.0',
+          `Operation [${operation}] is forbidden or not allowlisted on [${interfaceId}].`,
+        );
+      }
+      if (target && typeof target.dispatch === 'function' && Object.hasOwn(target, 'dispatch')) {
         return target.dispatch(operation, args, context);
       }
-      if (target && typeof target[operation] === 'function' && !operation.startsWith('_')) {
-        return target[operation](...args);
+      if (target && typeof target[operation] === 'function') {
+        const owner = Object.hasOwn(target, operation)
+          ? target
+          : Object.getPrototypeOf(target);
+        if (owner && owner !== Object.prototype && Object.hasOwn(owner, operation)) {
+          return target[operation](...args);
+        }
       }
       throw new OrbSystemException(
         'IDL:omg.org/CORBA/BAD_OPERATION:1.0',

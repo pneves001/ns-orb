@@ -1,4 +1,4 @@
-import { GiopMessage, OrbSystemException, OrbUserException } from './wire.mjs';
+import { GiopMessage, Ior, OrbSystemException, OrbUserException } from './wire.mjs';
 
 export const StreamState = Object.freeze({
   CREATED: 'CREATED',
@@ -466,9 +466,16 @@ export class StreamCtrl {
 
   async destroy(streamId) {
     const s = this.#require(streamId);
-    for (const fc of s.flows.values()) await fc.dropFlow();
+    for (const [flowName, fc] of s.flows.entries()) {
+      await fc.dropFlow();
+      this.orb.poa.deactivateObject(`AV_Flow_${streamId}_${flowName}`);
+    }
     await this.orb.stringToObject(s.source_endpoint_ior).invoke('destroy');
     await this.orb.stringToObject(s.sink_endpoint_ior).invoke('destroy');
+    this.orb.poa.deactivateObject(Ior.parse(s.source_endpoint_ior).objectKey);
+    this.orb.poa.deactivateObject(Ior.parse(s.sink_endpoint_ior).objectKey);
+    this.orb.poa.deactivateObject(Ior.parse(s.source_vdev_ior).objectKey);
+    this.orb.poa.deactivateObject(Ior.parse(s.sink_vdev_ior).objectKey);
     s.state = StreamState.DESTROYED;
   }
 

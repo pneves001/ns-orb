@@ -137,11 +137,23 @@ final class StreamCtrl implements ServantInterface
     public function destroy(string $streamId): void
     {
         $stream = &$this->requireStream($streamId);
-        foreach ($stream['flows'] as $fc) {
+        foreach ($stream['flows'] as $flowName => $fc) {
             $fc->dropFlow();
+            $this->orb->poa()->deactivateObject("AV_Flow_{$streamId}_{$flowName}");
         }
         $this->orb->stringToObject($stream['source_endpoint_ior'])->invoke('destroy');
         $this->orb->stringToObject($stream['sink_endpoint_ior'])->invoke('destroy');
+
+        $srcEpIor = \NevesSoftware\Orb\Wire\Ior::parse($stream['source_endpoint_ior']);
+        $sinkEpIor = \NevesSoftware\Orb\Wire\Ior::parse($stream['sink_endpoint_ior']);
+        $srcVdevIor = \NevesSoftware\Orb\Wire\Ior::parse($stream['source_vdev_ior']);
+        $sinkVdevIor = \NevesSoftware\Orb\Wire\Ior::parse($stream['sink_vdev_ior']);
+
+        $this->orb->poa()->deactivateObject($srcEpIor->objectKey);
+        $this->orb->poa()->deactivateObject($sinkEpIor->objectKey);
+        $this->orb->poa()->deactivateObject($srcVdevIor->objectKey);
+        $this->orb->poa()->deactivateObject($sinkVdevIor->objectKey);
+
         $stream['state'] = StreamState::DESTROYED;
     }
 

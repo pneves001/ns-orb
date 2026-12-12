@@ -45,22 +45,41 @@ export class InMemoryTransport {
   }
 
   async request(targetChannel, replyChannel, req, timeoutMs = 10000) {
+    let bus = InMemoryTransport.#buses.get(this.#busName);
+    if (!bus) {
+      bus = new Map();
+      InMemoryTransport.#buses.set(this.#busName, bus);
+    }
+    const list = bus.get(replyChannel) ?? [];
+    let collector;
+
     return new Promise(async (resolve, reject) => {
+      const cleanup = () => {
+        const idx = list.indexOf(collector);
+        if (idx >= 0) list.splice(idx, 1);
+      };
+
       const timer = setTimeout(() => {
+        cleanup();
         reject(new OrbSystemException('IDL:omg.org/CORBA/TIMEOUT:1.0', `GIOP request [${req.request_id}] timed out`));
       }, timeoutMs);
 
-      await this.subscribe(replyChannel, (msg) => {
+      collector = (msg) => {
         if ((msg.type === 'Reply' || msg.type === 'LocateReply') && msg.request_id === req.request_id) {
           clearTimeout(timer);
+          cleanup();
           resolve(msg);
         }
-      });
+      };
+
+      list.push(collector);
+      bus.set(replyChannel, list);
 
       try {
         await this.publish(targetChannel, req);
       } catch (err) {
         clearTimeout(timer);
+        cleanup();
         reject(err);
       }
     });
@@ -117,7 +136,12 @@ export class ReverbWebSocketTransport {
       });
 
       socket.addEventListener('message', async (ev) => {
-        const frame = JSON.parse(String(ev.data));
+        let frame;
+        try {
+          frame = JSON.parse(String(ev.data));
+        } catch {
+          return;
+        }
         const event = frame.event ?? '';
         let data = frame.data;
         if (typeof data === 'string' && data.length > 0) {
@@ -207,11 +231,17 @@ export class ReverbWebSocketTransport {
     const sig = await hmacSha256Hex(this.#options.appSecret, `POST\n${path}\n${query}`);
     const url = `${this.#options.scheme}://${this.#options.host}:${this.#options.port}${path}?${query}&auth_signature=${sig}`;
 
-    await fetch(url, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
     });
+    if (!res.ok) {
+      throw new OrbSystemException(
+        'IDL:omg.org/CORBA/COMM_FAILURE:1.0',
+        `Reverb HTTP trigger failed with status ${res.status} on [${channel}].`,
+      );
+    }
   }
 
   async request(targetChannel, replyChannel, req, timeoutMs = 10000) {

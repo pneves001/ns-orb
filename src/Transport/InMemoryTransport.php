@@ -75,23 +75,19 @@ final class InMemoryTransport implements TransportInterface
 
         /** @var GiopMessage|null $reply */
         $reply = null;
+        $collectorKey = uniqid('req_', true);
 
-        if (! isset($this->localSubscriptions[$replyChannel])) {
-            $this->subscribe($replyChannel, static function (GiopMessage $msg) use ($request, &$reply): void {
-                if ($msg->requestId === $request->requestId) {
-                    $reply = $msg;
-                }
-            });
-        } else {
-            // Ensure a temporary collector captures the response
-            self::$buses[$this->busName][$replyChannel][] = static function (GiopMessage $msg) use ($request, &$reply): void {
-                if ($msg->requestId === $request->requestId) {
-                    $reply = $msg;
-                }
-            };
+        self::$buses[$this->busName][$replyChannel][$collectorKey] = static function (GiopMessage $msg) use ($request, &$reply): void {
+            if ($msg->requestId === $request->requestId) {
+                $reply = $msg;
+            }
+        };
+
+        try {
+            $this->publish($targetChannel, $request);
+        } finally {
+            unset(self::$buses[$this->busName][$replyChannel][$collectorKey]);
         }
-
-        $this->publish($targetChannel, $request);
 
         if ($reply === null) {
             throw new SystemException(

@@ -191,13 +191,33 @@ final class InterOrbBridge
             return;
         }
 
+        try {
+            $this->localOrb->security()->verifyMessage($message);
+            $this->localOrb->security()->assertValidReplyChannel($message->replyChannel);
+        } catch (SystemException $e) {
+            if (! $message->oneway && $message->replyChannel !== '') {
+                $reply = GiopMessage::reply(
+                    requestId: $message->requestId,
+                    sourceOrbId: $this->localOrb->orbId(),
+                    status: GiopReplyStatus::SYSTEM_EXCEPTION,
+                    exception: $e->toArray(),
+                );
+                $this->localOrb->transport()->publish($message->replyChannel, $reply);
+            }
+
+            return;
+        }
+
         $targetOrbId = (string) ($message->serviceContexts['target_orb_id'] ?? '');
         if ($targetOrbId !== '' && $targetOrbId !== $this->localOrb->orbId()) {
             $peer = $this->peers->findByOrbId($targetOrbId);
             if ($peer !== null) {
                 $reply = $this->forwardToPeer((string) $peer['alias'], $message);
                 if ($message->replyChannel !== '') {
-                    $this->localOrb->transport()->publish($message->replyChannel, $reply);
+                    $this->localOrb->transport()->publish(
+                        $message->replyChannel,
+                        $this->localOrb->security()->signMessage($reply),
+                    );
                 }
 
                 return;
@@ -206,7 +226,10 @@ final class InterOrbBridge
 
         $reply = $this->localOrb->poa()->handleGiopMessage($message);
         if ($reply !== null && $message->replyChannel !== '') {
-            $this->localOrb->transport()->publish($message->replyChannel, $reply);
+            $this->localOrb->transport()->publish(
+                $message->replyChannel,
+                $this->localOrb->security()->signMessage($reply),
+            );
         }
     }
 

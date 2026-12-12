@@ -206,6 +206,9 @@ func (t *ReverbTransport) Publish(ctx context.Context, channel string, msg GiopM
 		return NewSystemException(ErrCommFailure, err.Error())
 	}
 	_ = resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		return NewSystemException(ErrCommFailure, fmt.Sprintf("Reverb HTTP trigger failed with status %d", resp.StatusCode))
+	}
 	return nil
 }
 

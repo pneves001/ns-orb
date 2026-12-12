@@ -10,6 +10,7 @@ use NevesSoftware\Orb\Contracts\TransportInterface;
 use NevesSoftware\Orb\Events\EventChannel;
 use NevesSoftware\Orb\Exceptions\SystemException;
 use NevesSoftware\Orb\Naming\NamingClient;
+use NevesSoftware\Orb\Security\SecurityPolicy;
 use NevesSoftware\Orb\Transport\ReverbTransport;
 use NevesSoftware\Orb\Wire\GiopMessage;
 use NevesSoftware\Orb\Wire\Ior;
@@ -17,6 +18,7 @@ use NevesSoftware\Orb\Wire\Ior;
 final class Orb
 {
     private readonly PortableObjectAdapter $poa;
+    private readonly SecurityPolicy $security;
     private ?EventChannel $eventChannel = null;
     private ?AVStreamsManager $avStreams = null;
     private int $sequence = 0;
@@ -36,12 +38,21 @@ final class Orb
         private readonly float $requestTimeout = 10.0,
         private readonly ?string $namingCorbaloc = null,
         private readonly string $namingObjectKey = 'NameService',
+        ?SecurityPolicy $security = null,
     ) {
+        $this->security = $security ?? new SecurityPolicy(
+            allowArbitraryIorHosts: true,
+        );
         $this->poa = new PortableObjectAdapter(
             orbId: $this->orbId,
             nodeChannel: $this->nodeChannel(),
             reverbProfile: $this->buildProfile(),
         );
+    }
+
+    public function security(): SecurityPolicy
+    {
+        return $this->security;
     }
 
     public function orbId(): string
@@ -103,9 +114,21 @@ final class Orb
         }
 
         $this->transport->subscribe($this->nodeChannel(), function (GiopMessage $message): void {
-            $reply = $this->poa->handleGiopMessage($message);
+            try {
+                $this->security->verifyMessage($message);
+                $this->security->assertValidReplyChannel($message->replyChannel);
+                $reply = $this->poa->handleGiopMessage($message);
+            } catch (SystemException $e) {
+                $reply = $message->oneway ? null : GiopMessage::reply(
+                    requestId: $message->requestId,
+                    sourceOrbId: $this->orbId,
+                    status: \NevesSoftware\Orb\Wire\GiopReplyStatus::SYSTEM_EXCEPTION,
+                    exception: $e->toArray(),
+                );
+            }
+
             if ($reply !== null && $message->replyChannel !== '') {
-                $this->transport->publish($message->replyChannel, $reply);
+                $this->transport->publish($message->replyChannel, $this->security->signMessage($reply));
             }
         });
 
@@ -211,6 +234,10 @@ final class Orb
             return $this->transport;
         }
 
+        $localHost = (string) ($this->reverbConfig['host'] ?? '127.0.0.1');
+        $localPort = (int) ($this->reverbConfig['port'] ?? 8080);
+        $this->security->assertValidIorEndpoint($ior, $localHost, $localPort);
+
         $scheme = (string) ($profile['scheme'] ?? 'http');
         $host = (string) ($profile['host'] ?? '127.0.0.1');
         $port = (int) ($profile['port'] ?? 8080);
@@ -218,13 +245,21 @@ final class Orb
         $endpointKey = "{$scheme}://{$host}:{$port}/{$appKey}";
 
         if (! isset($this->remoteTransports[$endpointKey])) {
+            // Evict oldest transport to cap outbound socket usage
+            if (count($this->remoteTransports) >= 32) {
+                $oldestKey = (string) array_key_first($this->remoteTransports);
+                $this->remoteTransports[$oldestKey]->disconnect();
+                unset($this->remoteTransports[$oldestKey]);
+            }
+
             $remote = new ReverbTransport(
                 scheme: $scheme,
                 host: $host,
                 port: $port,
-                appId: (string) ($profile['app_id'] ?? ($this->reverbConfig['app_id'] ?? 'ns-orb')),
+                appId: (string) ($profile['app_id'] ?? ($this->reverbConfig['app_id'] ?? '')),
                 appKey: $appKey,
-                appSecret: (string) ($profile['app_secret'] ?? ($this->reverbConfig['app_secret'] ?? 'ns-orb-secret')),
+                // Never forward local app_secret to untrusted/external IOR hosts
+                appSecret: (string) ($profile['app_secret'] ?? ''),
                 dispatchMode: (string) ($this->reverbConfig['dispatch_mode'] ?? 'auto'),
             );
             $remote->connect();

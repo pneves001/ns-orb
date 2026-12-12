@@ -85,6 +85,7 @@ export class StreamEndPoint implements Servant {
     if (this.state === 'PAUSED' || this.state === 'DESTROYED') return;
     const list = this.buffers.get(frame.flow_name) ?? [];
     list.push(frame);
+    if (list.length > 250) list.shift();
     this.buffers.set(frame.flow_name, list);
     for (const l of this.listeners) l(frame);
   }

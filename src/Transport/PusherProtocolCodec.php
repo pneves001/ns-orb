@@ -88,7 +88,10 @@ final class PusherProtocolCodec
         $stringToSign = "POST\n{$path}\n{$queryString}";
         $signature = hash_hmac('sha256', $stringToSign, $this->appSecret);
 
-        $httpScheme = $scheme === 'https' ? 'https' : 'http';
+        $httpScheme = strtolower($scheme);
+        if (! in_array($httpScheme, ['http', 'https'], true)) {
+            throw new \InvalidArgumentException("Unsupported Reverb HTTP scheme [{$scheme}].");
+        }
         $url = "{$httpScheme}://{$host}:{$port}{$path}?{$queryString}&auth_signature={$signature}";
 
         return [

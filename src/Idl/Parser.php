@@ -8,6 +8,13 @@ use NevesSoftware\Orb\Exceptions\OrbException;
 
 final class Parser
 {
+    private const FORBIDDEN_IDENTIFIERS = [
+        '__construct', '__destruct', '__call', '__callstatic', '__get', '__set',
+        '__isset', '__unset', '__sleep', '__wakeup', '__serialize', '__unserialize',
+        '__tostring', '__invoke', '__clone', '__debuginfo', '__halt_compiler',
+        'constructor', '__proto__', 'prototype', 'eval', 'this', 'self', 'parent',
+    ];
+
     /** @var list<Token> */
     private array $tokens = [];
     private int $pos = 0;
@@ -358,6 +365,12 @@ final class Parser
         $tok = $this->peek();
         if ($tok->type !== $type) {
             throw $this->error("Expected '{$type}', got '{$tok->value}'");
+        }
+        if ($type === 'IDENT') {
+            $lower = strtolower($tok->value);
+            if (str_starts_with($tok->value, '__') || in_array($lower, self::FORBIDDEN_IDENTIFIERS, true)) {
+                throw $this->error("Forbidden or reserved identifier '{$tok->value}'");
+            }
         }
         $this->pos++;
 

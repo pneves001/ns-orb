@@ -27,6 +27,7 @@ use NevesSoftware\Orb\InterOrb\PeerRegistry;
 use NevesSoftware\Orb\Naming\InMemoryNamingStore;
 use NevesSoftware\Orb\Naming\JsonFileNamingStore;
 use NevesSoftware\Orb\Naming\NamingService;
+use NevesSoftware\Orb\Security\SecurityPolicy;
 use NevesSoftware\Orb\Transport\InMemoryTransport;
 use NevesSoftware\Orb\Transport\ReverbTransport;
 
@@ -70,6 +71,27 @@ final class OrbServiceProvider extends ServiceProvider
             return new NamingService($app->make(NamingStoreInterface::class));
         });
 
+        $this->app->singleton(SecurityPolicy::class, static function (): SecurityPolicy {
+            $sec = (array) config('orb.security', []);
+            $allowed = array_values(array_map('strval', (array) ($sec['allowed_hosts'] ?? [])));
+            foreach ((array) config('orb.inter_orb.peers', []) as $peer) {
+                if (is_array($peer) && isset($peer['host'])) {
+                    $host = (string) $peer['host'];
+                    $port = (int) ($peer['port'] ?? 8080);
+                    $allowed[] = "{$host}:{$port}";
+                }
+            }
+
+            return new SecurityPolicy(
+                requireTls: (bool) ($sec['require_tls'] ?? false),
+                allowArbitraryIorHosts: (bool) ($sec['allow_arbitrary_ior_hosts'] ?? false),
+                allowedHosts: array_values(array_unique(array_filter($allowed))),
+                requireHmacAuth: (bool) ($sec['require_hmac_auth'] ?? false),
+                hmacSecret: (string) ($sec['hmac_secret'] ?? ''),
+                replayWindowSeconds: (int) ($sec['replay_window_seconds'] ?? 300),
+            );
+        });
+
         $this->app->singleton(Orb::class, function (Application $app): Orb {
             $reverb = (array) config('orb.reverb', []);
 
@@ -81,6 +103,7 @@ final class OrbServiceProvider extends ServiceProvider
                 requestTimeout: (float) ($reverb['request_timeout'] ?? 10.0),
                 namingCorbaloc: config('orb.naming.corbaloc') ? (string) config('orb.naming.corbaloc') : null,
                 namingObjectKey: (string) config('orb.naming.object_key', 'NameService'),
+                security: $app->make(SecurityPolicy::class),
             );
         });
 
