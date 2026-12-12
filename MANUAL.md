@@ -894,7 +894,78 @@ useOrbServant('VueDashboard', 'IDL:Demo/Dashboard:1.0', {
 
 ---
 
-## 10. Cross-Language Interoperability Playbook
+## 10. CORBA Audio/Video Streams (`AVStreams`) Specification
+
+`ns-orb` implements the **OMG CORBA Audio/Video Streams (`AVStreams`)** specification ([idl/av_streams.idl](idl/av_streams.idl)) across PHP, Rust, Go, Dart/Daravel, JavaScript, TypeScript, Vue.js 3, and Inertia.js over Laravel Reverb WebSockets (`orb.av.stream.{streamId}.{flowName}`):
+
+- **`MMDevice`**: Multimedia device factory (`source` or `sink`) that creates `VDev` and `StreamEndPoint` servants on the ORB POA.
+- **`VDev`**: Virtual device negotiating media codecs (`opus`, `aac`, `pcm`, `vp8`, `vp9`, `h264`, `av1`) and `QoS`.
+- **`StreamEndPoint` (`_A` / `_B`)**: Transport endpoint pushing/receiving `MediaFrame` chunks over Reverb WebSocket flow channels (`pushFrame`, `pullFrames`, `onFrame`).
+- **`FlowConnection`**: Per-flow controller (`audio`, `video`) managing `bindEndpoints`, `startFlow`, `stopFlow`, `dropFlow`.
+- **`StreamCtrl` / `BasicStreamCtrl`**: High-level orchestrator (`bindDevs`, `start`, `pause`, `resume`, `stop`, `destroy`, `modifyQoS`, `getState`).
+
+### 10.1 Artisan CLI (`orb:av`)
+
+```bash
+php artisan orb:av server --register-naming
+php artisan orb:av bind "<sourceMMDeviceIor>" "<sinkMMDeviceIor>" --flows="audio:opus,video:vp8"
+php artisan orb:av control start <streamId>
+php artisan orb:av control pause <streamId>
+php artisan orb:av control stop <streamId>
+php artisan orb:av streams
+```
+
+### 10.2 PHP Usage (`$orb->av()`)
+
+```php
+use NevesSoftware\Orb\AVStreams\MediaFrame;
+use NevesSoftware\Orb\AVStreams\QoS;
+use NevesSoftware\Orb\AVStreams\StreamQoS;
+use NevesSoftware\Orb\Core\Orb;
+
+$orb = app(Orb::class);
+$cam = $orb->av()->createMMDevice('studio-cam', 'source');
+$player = $orb->av()->createMMDevice('web-player', 'sink');
+$orb->init();
+
+$ctrl = $orb->av()->streamCtrl();
+$binding = $ctrl->bindDevs(
+    $orb->av()->deviceIor('studio-cam'),
+    $orb->av()->deviceIor('web-player'),
+    new StreamQoS('live-room', [
+        new QoS('audio', 'audio', 'opus', bitrateKbps: 128, sampleRate: 48000, channels: 2),
+        new QoS('video', 'video', 'vp8', bitrateKbps: 1500, width: 1280, height: 720, fps: 30),
+    ]),
+);
+
+$streamId = $binding['stream_id'];
+$player->endpoint($streamId)->onFrame(fn (MediaFrame $f) => /* process $f->rawBytes() */ null);
+$ctrl->start($streamId);
+$cam->endpoint($streamId)->pushFrame(
+    MediaFrame::fromRawBytes($streamId, 'video', 'video', 1, 'vp8', $vp8Bytes, keyframe: true)
+);
+```
+
+### 10.3 Browser & Vue.js 3 Streaming (`@nevessoftware/ns-orb-js` & `@nevessoftware/ns-orb-vue`)
+
+```ts
+import { attachBrowserMediaRecorder } from '@nevessoftware/ns-orb-js';
+import { useOrbStream } from '@nevessoftware/ns-orb-vue';
+
+const { bindDevices, start, frames, attachSinkEndpoint } = useOrbStream();
+// Capture mic/camera MediaStream chunks directly onto a StreamEndPoint_A:
+const stopCapture = attachBrowserMediaRecorder(sourceEndpoint, userMediaStream, { flowName: 'video', codec: 'vp8' });
+```
+
+### 10.4 Compiling `av_streams.idl` to All Languages
+
+```bash
+php artisan orb:idl compile idl/av_streams.idl --lang=all
+```
+
+---
+
+## 11. Cross-Language Interoperability Playbook
 
 Because every port shares the exact same `NS-GIOP/1.0` envelope, `NSIOR:` / `corbaloc:reverb://` addressing, `CosNaming` contract, and `orb.event.*` topic format over **Laravel Reverb**:
 
@@ -906,7 +977,7 @@ Because every port shares the exact same `NS-GIOP/1.0` envelope, `NSIOR:` / `cor
 
 ---
 
-## 11. Artisan Command Reference
+## 12. Artisan Command Reference
 
 | Command | Description | Key Options / Arguments |
 | --- | --- | --- |
@@ -916,4 +987,5 @@ Because every port shares the exact same `NS-GIOP/1.0` envelope, `NSIOR:` / `cor
 | `php artisan orb:inter-orb` | Run Inter-ORB bridge & peer management | `action` (`bridge`, `ping`, `sync-naming`, `corbaloc`, `peers`), `--peer=`, `--object=`, `--once` |
 | `php artisan orb:idl` | IDL scaffold, validator, inspector, compiler | `action` (`compile`, `validate`, `make`, `inspect`), `--lang=all|php|rust|go|dart|inertia|ts|js|vue`, `--out=`, `--namespace=`, `--go-package=` |
 | `php artisan orb:events` | Pub/sub EventChannel CLI & server | `action` (`listen`, `publish`, `server`, `topics`), `topic`, `--payload=`, `--once` |
+| `php artisan orb:av` | OMG CORBA A/V Streams CLI & StreamCtrl | `action` (`server`, `bind`, `control`, `devices`, `streams`), `--flows=`, `--register-naming`, `--once` |
 | `php artisan orb:status` | Display current ORB, Reverb, Naming & Peer status | — |

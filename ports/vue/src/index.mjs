@@ -13,4 +13,5 @@ export const {
   useOrbProxy,
   useOrbEvent,
   useOrbServant,
+  useOrbStream,
 } = bindings;

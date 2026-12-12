@@ -1,3 +1,4 @@
+import type { AVStreamsManager } from './av_streams.d.ts';
 import type { EventChannel } from './events.d.ts';
 import type { NamingClient } from './naming.d.ts';
 import type { PortableObjectAdapter, Servant } from './poa.d.ts';
@@ -65,5 +66,6 @@ export declare class Orb {
   resolveInitialReferences(identifier: string): ObjectProxy;
   naming(): NamingClient;
   events(): EventChannel;
+  av(): AVStreamsManager;
   nextRequestId(): string;
 }

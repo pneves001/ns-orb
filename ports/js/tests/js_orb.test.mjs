@@ -111,3 +111,40 @@ test('JavaScript EventChannel pub/sub with wildcards and pull buffer', async () 
   assert.equal(seen[0].payload.id, 77);
   assert.equal(subOrb.events().pull('orders.*').length, 1);
 });
+
+test('JavaScript AVStreams MMDevice + StreamCtrl + MediaFrame streaming', async () => {
+  InMemoryTransport.resetBus('js-av-bus');
+  const srcOrb = new Orb('js-av-src', new InMemoryTransport('js-av-bus'));
+  const sinkOrb = new Orb('js-av-sink', new InMemoryTransport('js-av-bus'));
+  const ctrlOrb = new Orb('js-av-ctrl', new InMemoryTransport('js-av-bus'));
+
+  const cam = srcOrb.av().createMMDevice('cam', 'source');
+  const player = sinkOrb.av().createMMDevice('player', 'sink');
+
+  await srcOrb.init();
+  await sinkOrb.init();
+  await ctrlOrb.init();
+
+  const ctrl = ctrlOrb.av().streamCtrl();
+  const binding = await ctrl.bindDevs(srcOrb.av().deviceIor('cam'), sinkOrb.av().deviceIor('player'), {
+    stream_name: 'js-call',
+    flows: [{ flow_name: 'audio', media_type: 'audio', codec: 'opus' }],
+  });
+
+  const frames = [];
+  player.endpoint(binding.stream_id).onFrame((f) => frames.push(f));
+  await ctrl.start(binding.stream_id);
+
+  await cam.endpoint(binding.stream_id).pushFrame({
+    stream_id: binding.stream_id,
+    flow_name: 'audio',
+    media_type: 'audio',
+    sequence: 1,
+    timestamp_ms: Date.now(),
+    codec: 'opus',
+    data_base64: 'T1BVUw==',
+  });
+
+  assert.equal(frames.length, 1);
+  assert.equal(frames[0].codec, 'opus');
+});

@@ -1,3 +1,4 @@
+import { AVStreamsManager } from './av_streams.ts';
 import { EventChannel } from './events.ts';
 import type { OrbTransport } from './transport.ts';
 import type { GiopMessage } from './wire.ts';
@@ -112,6 +113,7 @@ export class Orb {
   private seq = 0;
   private initialized = false;
   private eventChannel: EventChannel | null = null;
+  private avManager: AVStreamsManager | null = null;
   readonly orbId: string;
   readonly transport: OrbTransport;
   readonly channelPrefix: string;
@@ -240,6 +242,13 @@ export class Orb {
       this.eventChannel = new EventChannel(this.orbId, this.transport, `${this.channelPrefix}.event`);
     }
     return this.eventChannel;
+  }
+
+  av(): AVStreamsManager {
+    if (!this.avManager) {
+      this.avManager = new AVStreamsManager(this);
+    }
+    return this.avManager;
   }
 
   nextRequestId(): string {

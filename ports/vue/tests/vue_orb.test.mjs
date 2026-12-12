@@ -55,6 +55,7 @@ test('Vue 3 plugin + useOrb + useOrbProxy + useOrbEvent + useOrbServant', async 
     useOrbProxy,
     useOrbEvent,
     useOrbServant,
+    useOrbStream,
   } = createVueOrbBindings(vue);
 
   // Remote backend ORB + CosNaming
@@ -120,4 +121,45 @@ test('Vue 3 plugin + useOrb + useOrbProxy + useOrbEvent + useOrbServant', async 
   await backendOrb.events().publish('orders.created', { id: 89 });
   assert.equal(events.value.length, 1);
   assert.equal(orb.poa.findServant('VueWidget'), null);
+});
+
+test('Vue 3 useOrbStream binds MMDevices and streams audio/video frames', async () => {
+  InMemoryTransport.resetBus('vue-av-bus');
+  const vue = createMockVue();
+  const { createOrbPlugin, useOrbStream } = createVueOrbBindings(vue);
+
+  const srcOrb = new Orb('vue-av-src', new InMemoryTransport('vue-av-bus'));
+  const cam = srcOrb.av().createMMDevice('cam', 'source');
+  await srcOrb.init();
+
+  const app = vue.createApp();
+  const plugin = createOrbPlugin({ orbId: 'vue-av-sink', busName: 'vue-av-bus' });
+  app.use(plugin);
+  await plugin.orb.init();
+
+  const player = plugin.orb.av().createMMDevice('player', 'sink');
+  const stream = useOrbStream();
+  const binding = await stream.bindDevices(
+    srcOrb.av().deviceIor('cam'),
+    plugin.orb.av().deviceIor('player'),
+    { stream_name: 'vue-stream', flows: [{ flow_name: 'video', media_type: 'video', codec: 'vp8' }] },
+  );
+
+  stream.attachSinkEndpoint(player.endpoint(binding.stream_id));
+  await stream.start();
+  assert.equal(stream.state.value, 'STARTED');
+
+  await cam.endpoint(binding.stream_id).pushFrame({
+    stream_id: binding.stream_id,
+    flow_name: 'video',
+    media_type: 'video',
+    sequence: 1,
+    timestamp_ms: Date.now(),
+    codec: 'vp8',
+    keyframe: true,
+    data_base64: 'VlA4',
+  });
+
+  assert.equal(stream.frames.value.length, 1);
+  assert.equal(stream.frames.value[0].keyframe, true);
 });

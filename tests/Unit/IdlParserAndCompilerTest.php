@@ -73,6 +73,21 @@ final class IdlParserAndCompilerTest extends TestCase
         $this->assertStringContainsString("from '@nevessoftware/ns-orb-vue'", $out['vue']['demo.vue.ts']);
     }
 
+    public function test_compiles_av_streams_idl_across_all_targets(): void
+    {
+        $source = file_get_contents(__DIR__ . '/../../idl/av_streams.idl');
+        $this->assertNotFalse($source);
+
+        $out = (new IdlCompiler())->compile($source, 'all');
+        $this->assertArrayHasKey('AVStreams/BasicStreamCtrlInterface.php', $out['php']);
+        $this->assertArrayHasKey('avstreams.rs', $out['rust']);
+        $this->assertArrayHasKey('avstreams.go', $out['go']);
+        $this->assertArrayHasKey('avstreams.dart', $out['dart']);
+        $this->assertArrayHasKey('avstreams.ts', $out['typescript']);
+        $this->assertArrayHasKey('avstreams.js', $out['javascript']);
+        $this->assertArrayHasKey('avstreams.vue.ts', $out['vue']);
+    }
+
     public function test_generated_php_files_are_syntactically_valid(): void
     {
         $source = file_get_contents(__DIR__ . '/../../idl/echo_greeter.idl');

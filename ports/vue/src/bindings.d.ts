@@ -1,12 +1,18 @@
 import type { App, Ref } from 'vue';
 import type {
   Ior,
+  MediaFrameData,
   Orb,
   OrbEvent,
   OrbEventListener,
   OrbProxy,
   OrbTransport,
   Servant,
+  StreamBindingInfo,
+  StreamCtrl,
+  StreamEndPoint,
+  StreamQoSSpec,
+  StreamStateType,
 } from '@nevessoftware/ns-orb-js';
 
 export interface VueOrbReverbConfig {
@@ -77,6 +83,25 @@ export interface UseOrbServantReturn {
   ior: Ref<Ior | null>;
 }
 
+export interface UseOrbStreamOptions {
+  orb?: Orb;
+  maxFrames?: number;
+}
+
+export interface UseOrbStreamReturn {
+  ctrl: StreamCtrl;
+  binding: Ref<StreamBindingInfo | null>;
+  state: Ref<StreamStateType>;
+  frames: Ref<MediaFrameData[]>;
+  error: Ref<Error | null>;
+  bindDevices(sourceDeviceIor: string, sinkDeviceIor: string, qos: StreamQoSSpec): Promise<StreamBindingInfo | null>;
+  start(): Promise<void>;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
+  stop(): Promise<void>;
+  attachSinkEndpoint(endpoint: StreamEndPoint): void;
+}
+
 export declare const OrbSymbol: unique symbol;
 export declare function createOrbFromConfig(config?: VueOrbOptions): Orb;
 export declare function createVueOrbBindings(vueApi: unknown): {
@@ -98,4 +123,5 @@ export declare function createVueOrbBindings(vueApi: unknown): {
     implementation: Servant | object,
     options?: UseOrbServantOptions,
   ): UseOrbServantReturn;
+  useOrbStream(options?: UseOrbStreamOptions): UseOrbStreamReturn;
 };

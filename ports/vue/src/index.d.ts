@@ -15,6 +15,8 @@ import type {
   UseOrbReturn,
   UseOrbServantOptions,
   UseOrbServantReturn,
+  UseOrbStreamOptions,
+  UseOrbStreamReturn,
   VueOrbOptions,
   VueOrbPlugin,
 } from './bindings.d.ts';
@@ -37,3 +39,4 @@ export declare function useOrbServant(
   implementation: Servant | object,
   options?: UseOrbServantOptions,
 ): UseOrbServantReturn;
+export declare function useOrbStream(options?: UseOrbStreamOptions): UseOrbStreamReturn;

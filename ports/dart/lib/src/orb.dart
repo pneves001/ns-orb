@@ -1,3 +1,4 @@
+import 'av_streams.dart';
 import 'events.dart';
 import 'exceptions.dart';
 import 'giop.dart';
@@ -66,6 +67,7 @@ final class Orb {
   final String channelPrefix;
   late final PortableObjectAdapter poa;
   EventChannel? _eventChannel;
+  AVStreamsManager? _avManager;
   int _seq = 0;
   bool _initialized = false;
 
@@ -128,6 +130,8 @@ final class Orb {
         transport: transport,
         channelPrefix: '$channelPrefix.event',
       );
+
+  AVStreamsManager av() => _avManager ??= AVStreamsManager(this);
 
   String nextRequestId() => '$orbId-${++_seq}-${DateTime.now().microsecondsSinceEpoch}';
 }

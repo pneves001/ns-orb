@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace NevesSoftware\Orb\Core;
 
+use NevesSoftware\Orb\AVStreams\AVStreamsManager;
 use NevesSoftware\Orb\Contracts\ServantInterface;
 use NevesSoftware\Orb\Contracts\TransportInterface;
 use NevesSoftware\Orb\Events\EventChannel;
@@ -17,6 +18,7 @@ final class Orb
 {
     private readonly PortableObjectAdapter $poa;
     private ?EventChannel $eventChannel = null;
+    private ?AVStreamsManager $avStreams = null;
     private int $sequence = 0;
     private bool $initialized = false;
 
@@ -190,6 +192,11 @@ final class Orb
         }
 
         return $this->eventChannel;
+    }
+
+    public function av(): AVStreamsManager
+    {
+        return $this->avStreams ??= new AVStreamsManager($this);
     }
 
     public function transportForIor(Ior $ior): TransportInterface

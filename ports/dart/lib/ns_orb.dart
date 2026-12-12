@@ -1,5 +1,6 @@
 library ns_orb_dart;
 
+export 'src/av_streams.dart';
 export 'src/daravel_integration.dart';
 export 'src/events.dart';
 export 'src/exceptions.dart';

@@ -184,6 +184,84 @@ export function createVueOrbBindings(vueApi) {
     return { ior };
   }
 
+  function useOrbStream(options = {}) {
+    const orb = options.orb ?? inject(OrbSymbol, null);
+    if (!orb) {
+      throw new Error('useOrbStream requires an Orb via options.orb or app.use(createOrbPlugin(...)).');
+    }
+
+    const binding = ref(null);
+    const state = ref('CREATED');
+    const frames = ref([]);
+    const error = ref(null);
+    const maxFrames = options.maxFrames ?? 120;
+    const ctrl = orb.av().streamCtrl();
+
+    async function bindDevices(sourceDeviceIor, sinkDeviceIor, qos) {
+      error.value = null;
+      try {
+        const result = await ctrl.bindDevs(sourceDeviceIor, sinkDeviceIor, qos);
+        binding.value = result;
+        state.value = result.state;
+        return result;
+      } catch (err) {
+        error.value = err instanceof Error ? err : new Error(String(err));
+        return null;
+      }
+    }
+
+    async function start() {
+      if (!binding.value) return;
+      await ctrl.start(binding.value.stream_id);
+      state.value = 'STARTED';
+    }
+
+    async function pause() {
+      if (!binding.value) return;
+      await ctrl.pause(binding.value.stream_id);
+      state.value = 'PAUSED';
+    }
+
+    async function resume() {
+      if (!binding.value) return;
+      await ctrl.resume(binding.value.stream_id);
+      state.value = 'STARTED';
+    }
+
+    async function stop() {
+      if (!binding.value) return;
+      await ctrl.stop(binding.value.stream_id);
+      state.value = 'STOPPED';
+    }
+
+    function attachSinkEndpoint(endpoint) {
+      endpoint.onFrame((frame) => {
+        const next = [...frames.value, frame];
+        frames.value = next.length > maxFrames ? next.slice(-maxFrames) : next;
+      });
+    }
+
+    onUnmounted(() => {
+      if (binding.value && state.value !== 'DESTROYED') {
+        void ctrl.destroy(binding.value.stream_id);
+      }
+    });
+
+    return {
+      ctrl,
+      binding,
+      state,
+      frames,
+      error,
+      bindDevices,
+      start,
+      pause,
+      resume,
+      stop,
+      attachSinkEndpoint,
+    };
+  }
+
   return {
     OrbSymbol,
     createOrbPlugin,
@@ -191,5 +269,6 @@ export function createVueOrbBindings(vueApi) {
     useOrbProxy,
     useOrbEvent,
     useOrbServant,
+    useOrbStream,
   };
 }

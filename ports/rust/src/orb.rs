@@ -1,3 +1,4 @@
+use crate::av_streams::AVStreamsManager;
 use crate::error::OrbError;
 use crate::events::EventChannel;
 use crate::naming::NamingClient;
@@ -94,6 +95,10 @@ impl Orb {
 
     pub fn events(&self) -> EventChannel {
         EventChannel::new(&self.orb_id, self.transport.clone(), format!("{}.event", self.channel_prefix))
+    }
+
+    pub fn av(self: &Arc<Self>) -> AVStreamsManager {
+        AVStreamsManager { orb: self.clone() }
     }
 
     pub fn next_request_id(&self) -> String {

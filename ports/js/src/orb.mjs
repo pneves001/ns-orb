@@ -2,6 +2,7 @@ import { GiopMessage, Ior, OrbSystemException, OrbUserException } from './wire.m
 import { PortableObjectAdapter } from './poa.mjs';
 import { NamingClient } from './naming.mjs';
 import { EventChannel } from './events.mjs';
+import { AVStreamsManager } from './av_streams.mjs';
 
 export class ObjectProxy {
   constructor(orb, ior, maxForwards = 3) {
@@ -95,6 +96,7 @@ export class Orb {
   #seq = 0;
   #initialized = false;
   #eventChannel = null;
+  #avManager = null;
 
   constructor(orbId, transport, options = {}) {
     this.orbId = orbId;
@@ -203,6 +205,13 @@ export class Orb {
       this.#eventChannel = new EventChannel(this.orbId, this.transport, `${this.#effectivePrefix}.event`);
     }
     return this.#eventChannel;
+  }
+
+  av() {
+    if (!this.#avManager) {
+      this.#avManager = new AVStreamsManager(this);
+    }
+    return this.#avManager;
   }
 
   nextRequestId() {

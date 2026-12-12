@@ -7,6 +7,8 @@ namespace NevesSoftware\Orb;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use NevesSoftware\Orb\AVStreams\StreamCtrl;
+use NevesSoftware\Orb\Console\OrbAvCommand;
 use NevesSoftware\Orb\Console\OrbEventsCommand;
 use NevesSoftware\Orb\Console\OrbIdlCommand;
 use NevesSoftware\Orb\Console\OrbInstallCommand;
@@ -105,6 +107,10 @@ final class OrbServiceProvider extends ServiceProvider
                 laravelEvents: $app->bound(Dispatcher::class) ? $app->make(Dispatcher::class) : null,
             );
         });
+
+        $this->app->singleton(StreamCtrl::class, static function (Application $app): StreamCtrl {
+            return $app->make(Orb::class)->av()->streamCtrl();
+        });
     }
 
     public function boot(): void
@@ -139,6 +145,7 @@ final class OrbServiceProvider extends ServiceProvider
                 OrbIdlCommand::class,
                 OrbStatusCommand::class,
                 OrbEventsCommand::class,
+                OrbAvCommand::class,
             ]);
         }
     }

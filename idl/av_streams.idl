@@ -1,0 +1,112 @@
+module AVStreams {
+    enum StreamState {
+        CREATED,
+        BOUND,
+        STARTED,
+        PAUSED,
+        STOPPED,
+        DESTROYED
+    };
+
+    enum MediaType {
+        AUDIO,
+        VIDEO,
+        AV,
+        DATA
+    };
+
+    struct QoS {
+        string flowName;
+        MediaType mediaType;
+        string codec;
+        long bitrateKbps;
+        long sampleRate;
+        long channels;
+        long width;
+        long height;
+        long fps;
+        map<string, string> params;
+    };
+
+    struct StreamQoS {
+        string streamName;
+        sequence<QoS> flows;
+    };
+
+    struct MediaFrame {
+        string streamId;
+        string flowName;
+        MediaType mediaType;
+        long long sequenceNumber;
+        long long timestampMs;
+        string codec;
+        boolean keyframe;
+        string dataBase64;
+        map<string, string> metadata;
+    };
+
+    struct StreamBinding {
+        string streamId;
+        string sourceEndpointIor;
+        string sinkEndpointIor;
+        string sourceVdevIor;
+        string sinkVdevIor;
+        StreamState state;
+        StreamQoS qos;
+    };
+
+    exception StreamError {
+        long code;
+        string reason;
+    };
+
+    exception QoSNotSupported {
+        string flowName;
+        string reason;
+    };
+
+    interface MediaControl {
+        void start(in string streamId) raises (StreamError);
+        void stop(in string streamId) raises (StreamError);
+        void pause(in string streamId) raises (StreamError);
+        void resume(in string streamId) raises (StreamError);
+        void destroy(in string streamId) raises (StreamError);
+    };
+
+    interface VDev {
+        boolean setFormat(in string flowName, in string codec) raises (QoSNotSupported);
+        string getFormat(in string flowName);
+        boolean modifyQoS(in QoS qos) raises (QoSNotSupported);
+        QoS getQoS(in string flowName);
+    };
+
+    interface StreamEndPoint {
+        boolean connect(in string peerEndpointIor, in StreamQoS qos) raises (StreamError);
+        void disconnect(in string flowName);
+        boolean changeQoS(in StreamQoS qos) raises (QoSNotSupported);
+        oneway void pushFrame(in MediaFrame frame);
+        sequence<MediaFrame> pullFrames(in string flowName, in long limit);
+    };
+
+    interface MMDevice {
+        readonly attribute string deviceName;
+        readonly attribute string direction;
+        sequence<QoS> supportedQoS();
+        string createEndpoint(in string streamId, in StreamQoS qos) raises (StreamError);
+        string createVDev(in string streamId, in StreamQoS qos) raises (StreamError);
+    };
+
+    interface FlowConnection {
+        boolean bindEndpoints(in string producerIor, in string consumerIor, in QoS qos) raises (StreamError);
+        void startFlow();
+        void stopFlow();
+        void dropFlow();
+        boolean modifyQoS(in QoS qos) raises (QoSNotSupported);
+    };
+
+    interface BasicStreamCtrl : MediaControl {
+        StreamBinding bindDevs(in string aDeviceIor, in string bDeviceIor, in StreamQoS qos) raises (StreamError, QoSNotSupported);
+        boolean modifyQoS(in string streamId, in StreamQoS qos) raises (StreamError, QoSNotSupported);
+        StreamState getState(in string streamId) raises (StreamError);
+    };
+};
