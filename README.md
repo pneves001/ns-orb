@@ -1,6 +1,10 @@
 # ns-orb — CORBA-Inspired ORB for Laravel Reverb & Multi-Language Laravel Ports. I built this package to create a way to create distributed web apps in Laravel. The ORB implements a CORBA like interface, an IDL, and InterOrb communications using laravel. 
 
-`nevessoftware/ns-orb` is a Packagist-ready Laravel package providing a CORBA-inspired Object Request Broker (ORB) built on **Laravel Reverb** (`laravel/reverb`) WebSockets (`NS-GIOP/1.0`), complete with:
+`nevessoftware/ns-orb` is a Packagist-ready Laravel package providing a CORBA-inspired Object Request Broker (ORB) built on **Laravel Reverb** (`laravel/reverb`) WebSockets (`NS-GIOP/1.0`).
+
+> **Full Developer Manual**: See [MANUAL.md](MANUAL.md) for complete setup, IDL, POA, CosNaming, Inter-ORB, and Event System instructions across PHP, Rust, Go, Dart/Daravel, TypeScript, JavaScript, and Inertia.js.
+
+Features included:
 
 - **Laravel Reverb WebSocket Primary Transport** (Pusher v7 WebSocket duplex client + signed Pusher HTTP Event Trigger API + private-channel HMAC-SHA256 auth)
 - **Portable Object Adapter (POA)** & **Dynamic Invocation Interface (DII)** (`ObjectProxy`, `DynamicServant`, `LOCATION_FORWARD`, `UserException`, `SystemException`)
