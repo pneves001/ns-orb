@@ -1,6 +1,7 @@
 export * from './wire.ts';
 export * from './transport.ts';
 export * from './orb.ts';
+export * from './events.ts';
 
 import { Orb, type InertiaOrbSharedProps } from './orb.ts';
 import { ReverbWebSocketTransport } from './transport.ts';

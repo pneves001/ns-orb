@@ -130,4 +130,21 @@ void main() {
     await orbB.shutdown();
     await server.close(force: true);
   });
+
+  test('Dart EventChannel pub/sub with wildcards and pull buffer', () async {
+    InMemoryOrbTransport.resetBus('dart-evt-bus');
+    final pubOrb = Orb(orbId: 'dart-pub', transport: InMemoryOrbTransport('dart-evt-bus'));
+    final subOrb = Orb(orbId: 'dart-sub', transport: InMemoryOrbTransport('dart-evt-bus'));
+
+    final received = <OrbEvent>[];
+    await subOrb.events().subscribe('orders.*', (evt) {
+      received.add(evt);
+    });
+
+    await pubOrb.events().publish('orders.created', {'id': 55});
+    expect(received.length, 1);
+    expect(received.first.topic, 'orders.created');
+    expect((received.first.payload as Map)['id'], 55);
+    expect(subOrb.events().pull('orders.*').length, 1);
+  });
 }

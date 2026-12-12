@@ -1,3 +1,4 @@
+import 'events.dart';
 import 'exceptions.dart';
 import 'giop.dart';
 import 'ior.dart';
@@ -64,6 +65,7 @@ final class Orb {
   final Map<String, dynamic> reverbConfig;
   final String channelPrefix;
   late final PortableObjectAdapter poa;
+  EventChannel? _eventChannel;
   int _seq = 0;
   bool _initialized = false;
 
@@ -120,6 +122,12 @@ final class Orb {
       );
 
   NamingClient naming() => NamingClient(this, resolveNameService());
+
+  EventChannel events() => _eventChannel ??= EventChannel(
+        orbId: orbId,
+        transport: transport,
+        channelPrefix: '$channelPrefix.event',
+      );
 
   String nextRequestId() => '$orbId-${++_seq}-${DateTime.now().microsecondsSinceEpoch}';
 }

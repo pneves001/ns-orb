@@ -62,6 +62,10 @@ func (o *Orb) NextRequestID() string {
 	return fmt.Sprintf("%s-%d-%d", o.OrbID, o.seq.Add(1), time.Now().UnixNano())
 }
 
+func (o *Orb) Events() *EventChannel {
+	return NewEventChannel(o.OrbID, o.Transport, o.ChannelPrefix+".event")
+}
+
 type ObjectProxy struct {
 	orb *Orb
 	ior Ior

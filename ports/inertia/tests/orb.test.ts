@@ -27,4 +27,11 @@ test('Inertia ORB + IOR + InMemoryTransport roundtrip', async () => {
   const proxy = clientOrb.stringToObject(encoded);
   const res = await proxy.invoke<{ message: string }>('sayHello', ['Philip']);
   assert.equal(res.message, 'Hello Philip from Inertia ORB!');
+
+  const received: string[] = [];
+  await clientOrb.events().subscribe<{ status: string }>('jobs.*', (evt) => {
+    received.push(`${evt.topic}:${evt.payload.status}`);
+  });
+  await serverOrb.events().publish('jobs.completed', { status: 'done' });
+  assert.deepEqual(received, ['jobs.completed:done']);
 });

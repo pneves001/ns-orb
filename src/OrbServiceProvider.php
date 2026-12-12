@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace NevesSoftware\Orb;
 
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use NevesSoftware\Orb\Console\OrbEventsCommand;
 use NevesSoftware\Orb\Console\OrbIdlCommand;
 use NevesSoftware\Orb\Console\OrbInstallCommand;
 use NevesSoftware\Orb\Console\OrbInterOrbCommand;
@@ -15,6 +17,8 @@ use NevesSoftware\Orb\Console\OrbStatusCommand;
 use NevesSoftware\Orb\Contracts\NamingStoreInterface;
 use NevesSoftware\Orb\Contracts\TransportInterface;
 use NevesSoftware\Orb\Core\Orb;
+use NevesSoftware\Orb\Events\EventChannel;
+use NevesSoftware\Orb\Events\ShouldBroadcastToOrb;
 use NevesSoftware\Orb\Idl\IdlCompiler;
 use NevesSoftware\Orb\InterOrb\InterOrbBridge;
 use NevesSoftware\Orb\InterOrb\PeerRegistry;
@@ -91,10 +95,33 @@ final class OrbServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(IdlCompiler::class, static fn (): IdlCompiler => new IdlCompiler());
+
+        $this->app->singleton(EventChannel::class, function (Application $app): EventChannel {
+            return new EventChannel(
+                orbId: (string) config('orb.orb_id', 'laravel-orb'),
+                transport: $app->make(TransportInterface::class),
+                channelPrefix: (string) config('orb.events.channel_prefix', 'orb.event'),
+                maxBufferSize: (int) config('orb.events.buffer_size', 200),
+                laravelEvents: $app->bound(Dispatcher::class) ? $app->make(Dispatcher::class) : null,
+            );
+        });
     }
 
     public function boot(): void
     {
+        if ((bool) config('orb.events.bridge_laravel_events', true) && $this->app->bound(Dispatcher::class)) {
+            $events = $this->app->make(Dispatcher::class);
+            $events->listen('*', function (string $eventName, array $data): void {
+                $eventObj = $data[0] ?? null;
+                if ($eventObj instanceof ShouldBroadcastToOrb) {
+                    $this->app->make(EventChannel::class)->publish(
+                        $eventObj->orbTopic(),
+                        $eventObj->orbPayload(),
+                    );
+                }
+            });
+        }
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__ . '/../config/orb.php' => config_path('orb.php'),
@@ -111,6 +138,7 @@ final class OrbServiceProvider extends ServiceProvider
                 OrbInterOrbCommand::class,
                 OrbIdlCommand::class,
                 OrbStatusCommand::class,
+                OrbEventsCommand::class,
             ]);
         }
     }

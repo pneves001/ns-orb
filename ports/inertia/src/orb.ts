@@ -1,3 +1,4 @@
+import { EventChannel } from './events.ts';
 import type { OrbTransport } from './transport.ts';
 import type { GiopMessage } from './wire.ts';
 import { Ior, OrbSystemException, OrbUserException } from './wire.ts';
@@ -110,6 +111,7 @@ export class Orb {
   private servants = new Map<string, Servant>();
   private seq = 0;
   private initialized = false;
+  private eventChannel: EventChannel | null = null;
   readonly orbId: string;
   readonly transport: OrbTransport;
   readonly channelPrefix: string;
@@ -231,6 +233,13 @@ export class Orb {
       this.namingChannel,
     );
     return new NamingClient(this, new ObjectProxy(this, ior));
+  }
+
+  events(): EventChannel {
+    if (!this.eventChannel) {
+      this.eventChannel = new EventChannel(this.orbId, this.transport, `${this.channelPrefix}.event`);
+    }
+    return this.eventChannel;
   }
 
   nextRequestId(): string {

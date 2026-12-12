@@ -1,4 +1,5 @@
 use crate::error::OrbError;
+use crate::events::EventChannel;
 use crate::naming::NamingClient;
 use crate::poa::{PortableObjectAdapter, Servant};
 use crate::transport::OrbTransport;
@@ -89,6 +90,10 @@ impl Orb {
             metadata: Default::default(),
         };
         NamingClient::new(self.clone(), ObjectProxy::new(self.clone(), ior))
+    }
+
+    pub fn events(&self) -> EventChannel {
+        EventChannel::new(&self.orb_id, self.transport.clone(), format!("{}.event", self.channel_prefix))
     }
 
     pub fn next_request_id(&self) -> String {

@@ -6,6 +6,7 @@ namespace NevesSoftware\Orb\Core;
 
 use NevesSoftware\Orb\Contracts\ServantInterface;
 use NevesSoftware\Orb\Contracts\TransportInterface;
+use NevesSoftware\Orb\Events\EventChannel;
 use NevesSoftware\Orb\Exceptions\SystemException;
 use NevesSoftware\Orb\Naming\NamingClient;
 use NevesSoftware\Orb\Transport\ReverbTransport;
@@ -15,6 +16,7 @@ use NevesSoftware\Orb\Wire\Ior;
 final class Orb
 {
     private readonly PortableObjectAdapter $poa;
+    private ?EventChannel $eventChannel = null;
     private int $sequence = 0;
     private bool $initialized = false;
 
@@ -176,6 +178,18 @@ final class Orb
     public function naming(): NamingClient
     {
         return new NamingClient($this, $this->resolveInitialReferences('NameService'));
+    }
+
+    public function events(): EventChannel
+    {
+        if ($this->eventChannel === null) {
+            $prefix = ($this->reverbConfig['use_private_channels'] ?? false)
+                ? "private-{$this->channelPrefix}.event"
+                : "{$this->channelPrefix}.event";
+            $this->eventChannel = new EventChannel($this->orbId, $this->transport, $prefix);
+        }
+
+        return $this->eventChannel;
     }
 
     public function transportForIor(Ior $ior): TransportInterface

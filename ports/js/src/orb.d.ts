@@ -1,3 +1,4 @@
+import type { EventChannel } from './events.d.ts';
 import type { NamingClient } from './naming.d.ts';
 import type { PortableObjectAdapter, Servant } from './poa.d.ts';
 import type { OrbTransport } from './transport.d.ts';
@@ -63,5 +64,6 @@ export declare class Orb {
   proxyFor<T extends object = Record<string, (...args: unknown[]) => unknown>>(reference: string): OrbProxy<T>;
   resolveInitialReferences(identifier: string): ObjectProxy;
   naming(): NamingClient;
+  events(): EventChannel;
   nextRequestId(): string;
 }

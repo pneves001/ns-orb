@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createOrbFromInertiaProps, type InertiaOrbSharedProps, type Orb } from './index.ts';
+import { createOrbFromInertiaProps, type InertiaOrbSharedProps, type Orb, type OrbEvent, type OrbEventListener } from './index.ts';
 
 export interface UseOrbResult {
   orb: Orb;
@@ -37,4 +37,36 @@ export function useOrb(props: InertiaOrbSharedProps): UseOrbResult {
   }, [orb]);
 
   return { orb, connected, error };
+}
+
+/**
+ * Subscribe to live ORB EventChannel topics inside an Inertia React component.
+ */
+export function useOrbEvent<T = unknown>(
+  orb: Orb | null,
+  topic: string,
+  listener: OrbEventListener<T>,
+): OrbEvent<T> | null {
+  const [lastEvent, setLastEvent] = useState<OrbEvent<T> | null>(null);
+
+  useEffect(() => {
+    if (!orb) return;
+    let subId = '';
+    let active = true;
+
+    void orb.events().subscribe<T>(topic, async (evt) => {
+      if (!active) return;
+      setLastEvent(evt);
+      await listener(evt);
+    }).then((id) => {
+      subId = id;
+    });
+
+    return () => {
+      active = false;
+      if (subId) orb.events().unsubscribe(subId);
+    };
+  }, [orb, topic]);
+
+  return lastEvent;
 }

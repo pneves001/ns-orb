@@ -39,4 +39,11 @@ test('TypeScript typed OrbProxy & Servant roundtrip', async () => {
   const greeter: OrbProxy<GreeterContract> = clientOrb.proxyFor<GreeterContract>(ior.encode());
   assert.equal(await greeter.sayHello('Philip'), 'Hello Philip from TypeScript!');
   assert.equal(await greeter.ping('reverb'), 'ts-pong:reverb');
+
+  const events: string[] = [];
+  await clientOrb.events().subscribe<{ ok: boolean }>('system.*', (evt) => {
+    if (evt.payload.ok) events.push(evt.topic);
+  });
+  await serverOrb.events().publish('system.ready', { ok: true });
+  assert.deepEqual(events, ['system.ready']);
 });

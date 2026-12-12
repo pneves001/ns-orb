@@ -96,6 +96,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | CORBA EventChannel / Pub-Sub System
+    |--------------------------------------------------------------------------
+    */
+    'events' => [
+        'channel_prefix' => env('ORB_EVENT_CHANNEL_PREFIX', 'orb.event'),
+        'buffer_size' => (int) env('ORB_EVENT_BUFFER_SIZE', 200),
+        'bridge_laravel_events' => (bool) env('ORB_BRIDGE_LARAVEL_EVENTS', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | IDL Compiler Defaults
     |--------------------------------------------------------------------------
     */

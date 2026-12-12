@@ -1,5 +1,5 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue';
-import { createOrbFromInertiaProps, type InertiaOrbSharedProps, type Orb } from './index.ts';
+import { createOrbFromInertiaProps, type InertiaOrbSharedProps, type Orb, type OrbEvent, type OrbEventListener } from './index.ts';
 
 export interface UseVueOrbResult {
   orb: Orb;
@@ -30,4 +30,29 @@ export function useOrb(props: InertiaOrbSharedProps): UseVueOrbResult {
   });
 
   return { orb, connected, error };
+}
+
+/**
+ * Subscribe to live ORB EventChannel topics inside an Inertia Vue 3 component.
+ */
+export function useOrbEvent<T = unknown>(
+  orb: Orb,
+  topic: string,
+  listener?: OrbEventListener<T>,
+): Ref<OrbEvent<T> | null> {
+  const lastEvent = ref<OrbEvent<T> | null>(null) as Ref<OrbEvent<T> | null>;
+  let subId = '';
+
+  onMounted(async () => {
+    subId = await orb.events().subscribe<T>(topic, async (evt) => {
+      lastEvent.value = evt;
+      if (listener) await listener(evt);
+    });
+  });
+
+  onUnmounted(() => {
+    if (subId) orb.events().unsubscribe(subId);
+  });
+
+  return lastEvent;
 }

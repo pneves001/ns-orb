@@ -1,6 +1,7 @@
 import { GiopMessage, Ior, OrbSystemException, OrbUserException } from './wire.mjs';
 import { PortableObjectAdapter } from './poa.mjs';
 import { NamingClient } from './naming.mjs';
+import { EventChannel } from './events.mjs';
 
 export class ObjectProxy {
   constructor(orb, ior, maxForwards = 3) {
@@ -93,6 +94,7 @@ export function createOrbProxy(objectProxy) {
 export class Orb {
   #seq = 0;
   #initialized = false;
+  #eventChannel = null;
 
   constructor(orbId, transport, options = {}) {
     this.orbId = orbId;
@@ -194,6 +196,13 @@ export class Orb {
 
   naming() {
     return new NamingClient(this, this.resolveInitialReferences('NameService'));
+  }
+
+  events() {
+    if (!this.#eventChannel) {
+      this.#eventChannel = new EventChannel(this.orbId, this.transport, `${this.#effectivePrefix}.event`);
+    }
+    return this.#eventChannel;
   }
 
   nextRequestId() {

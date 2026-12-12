@@ -1,6 +1,7 @@
 library ns_orb_dart;
 
 export 'src/daravel_integration.dart';
+export 'src/events.dart';
 export 'src/exceptions.dart';
 export 'src/giop.dart';
 export 'src/hmac_sha256.dart';

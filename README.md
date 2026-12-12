@@ -40,6 +40,7 @@ php artisan orb:install --with-reverb
 | `php artisan orb:naming-server` | Start or manage the CosNaming Name Server (`--bind`, `--resolve`, `--list`, `--unbind`) |
 | `php artisan orb:inter-orb` | Run Inter-ORB GIOP bridges, ping peers, or sync federated CosNaming bindings |
 | `php artisan orb:idl` | `make`, `validate`, `inspect`, and `compile` `.idl` files to PHP, Rust, Go, and Dart |
+| `php artisan orb:events` | Publish, listen to, or serve CORBA-style EventChannel pub/sub topics over Reverb |
 | `php artisan orb:status` | Show ORB ID, Reverb endpoint, servants, bindings, and Inter-ORB peers |
 
 ### IDL Tool Examples

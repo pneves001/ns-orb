@@ -94,3 +94,20 @@ test('JavaScript InterOrbBridge peers and IOR corbaloc roundtrip', async () => {
   const parsed = Ior.parse('corbaloc:reverb://k@127.0.0.1:8080/js-b/Greeter');
   assert.equal(parsed.toCorbaloc(), 'corbaloc:reverb://k@127.0.0.1:8080/js-b/Greeter');
 });
+
+test('JavaScript EventChannel pub/sub with wildcards and pull buffer', async () => {
+  InMemoryTransport.resetBus('js-evt-bus');
+  const pubOrb = new Orb('js-pub', new InMemoryTransport('js-evt-bus'));
+  const subOrb = new Orb('js-sub', new InMemoryTransport('js-evt-bus'));
+
+  const seen = [];
+  await subOrb.events().subscribe('orders.*', (evt) => {
+    seen.push(evt);
+  });
+
+  await pubOrb.events().publish('orders.created', { id: 77 });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].topic, 'orders.created');
+  assert.equal(seen[0].payload.id, 77);
+  assert.equal(subOrb.events().pull('orders.*').length, 1);
+});
