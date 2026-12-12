@@ -1,0 +1,66 @@
+{
+    "name": "nevessoftware/ns-orb",
+    "description": "CORBA-inspired Object Request Broker (ORB) over Laravel Reverb WebSockets with CosNaming, Inter-ORB GIOP bridging, and multi-target IDL tooling for PHP, Rust, Go, and Dart (Daravel).",
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://github.com/pneves001/ns-orb",
+    "support": {
+        "issues": "https://github.com/pneves001/ns-orb/issues",
+        "source": "https://github.com/pneves001/ns-orb"
+    },
+    "keywords": [
+        "laravel",
+        "corba",
+        "orb",
+        "reverb",
+        "websockets",
+        "giop",
+        "idl",
+        "rpc",
+        "distributed",
+        "daravel",
+        "laravel-rust",
+        "laravel-go"
+    ],
+    "authors": [
+        {
+            "name": "Philip Neves",
+            "homepage": "https://github.com/pneves001"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "guzzlehttp/guzzle": "^7.8|^8.0",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "laravel/boost": "^1.8|^2.0",
+        "laravel/reverb": "^1.0",
+        "ratchet/pawl": "^0.4.1",
+        "react/event-loop": "^1.5",
+        "react/promise": "^3.2"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.8|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "NevesSoftware\\Orb\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "NevesSoftware\\Orb\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "NevesSoftware\\Orb\\OrbServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

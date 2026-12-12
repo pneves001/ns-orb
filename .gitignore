@@ -1,0 +1,10 @@
+/vendor/
+/.phpunit.result.cache
+/composer.lock
+/ports/dart/.dart_tool/
+/ports/dart/pubspec.lock
+/ports/rust/target/
+/ports/rust/Cargo.lock
+/ports/inertia/dist/
+/ports/inertia/node_modules/
+.DS_Store

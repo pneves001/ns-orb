@@ -1,0 +1,35 @@
+{
+  "name": "@nevessoftware/ns-orb-js",
+  "version": "1.0.0",
+  "description": "CORBA-inspired ORB over Laravel Reverb WebSockets for TypeScript and JavaScript (Node.js, Browser, Deno, Bun) with POA servants, CosNaming, Inter-ORB bridging, and Proxy RPC objects.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pneves001/ns-orb.git",
+    "directory": "ports/js"
+  },
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "default": "./src/index.mjs"
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/js_orb.test.mjs && node --experimental-strip-types --test tests/ts_orb.test.ts"
+  },
+  "keywords": [
+    "corba",
+    "orb",
+    "laravel",
+    "reverb",
+    "websockets",
+    "giop",
+    "typescript",
+    "javascript",
+    "rpc"
+  ]
+}

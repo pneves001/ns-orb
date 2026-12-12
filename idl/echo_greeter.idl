@@ -1,0 +1,29 @@
+module Demo {
+    enum Priority {
+        LOW,
+        NORMAL,
+        HIGH
+    };
+
+    struct GreetingRequest {
+        string name;
+        Priority priority;
+    };
+
+    struct GreetingReply {
+        string message;
+        long timestamp;
+    };
+
+    exception GreetingRejected {
+        long code;
+        string reason;
+    };
+
+    interface Greeter {
+        readonly attribute string banner;
+        GreetingReply sayHello(in GreetingRequest req) raises (GreetingRejected);
+        string ping(in string payload);
+        oneway void logAudit(in string event);
+    };
+};

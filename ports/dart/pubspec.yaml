@@ -1,0 +1,10 @@
+name: ns_orb_dart
+description: CORBA-inspired ORB over Laravel Reverb / Daravel Reverb WebSockets (NS-GIOP/1.0, IOR/corbaloc, CosNaming, Inter-ORB) for Dart 3 & Daravel.
+version: 1.0.0
+homepage: https://github.com/pneves001/ns-orb
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.25.0
